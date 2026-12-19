@@ -81,12 +81,14 @@ jobs:
           FONT=$(find "$FLUTTER_ROOT/bin/cache/artifacts" -name 'MaterialIcons-Regular.otf' -type f -print -quit)
           test -s "$FONT"
           mkdir -p "$(dirname "$NAJD_ICON_FONT")" && cp "$FONT" "$NAJD_ICON_FONT"
-          flutter test --update-goldens test/features/room/najd_room_real_shots_test.dart
-          ls -l test/features/room/*.png
+          flutter test --update-goldens test/features/room/najd_room_real_shots_test.dart test/features/profile/najd_profile_real_shots_test.dart
+          ls -l test/features/room/*.png test/features/profile/*.png
       - uses: actions/upload-artifact@v4
         with:
           name: najd-room-shots
-          path: app/test/features/room/*.png
+          path: |
+            app/test/features/room/*.png
+            app/test/features/profile/*.png
           if-no-files-found: error
 
   ios:
