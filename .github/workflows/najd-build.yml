@@ -1,0 +1,77 @@
+name: NAJD build
+
+# Runs the NAJD builds on a PUBLIC repository, where GitHub bills standard hosted runners as free
+# (including the standard macOS runner). The source stays in the private repository: this file only
+# checks it out and runs the build scripts that live there, so the pipeline itself, the vendor
+# bundle ids, the keystore and the Firebase config are all private.
+#
+# The only secret here is NAJD_CI_TOKEN: a fine-grained token with Contents: read on
+# Abdelrhman305122/appgo-build and nothing else.
+#
+# A stranger cannot start this: the only trigger is workflow_dispatch, which GitHub permits only for
+# people with write access to this repository. There is no pull_request trigger on purpose, so a
+# fork can never run it, and secrets never reach fork runs in any case.
+
+on:
+  workflow_dispatch:
+    inputs:
+      ref:
+        description: Branch or commit in the private repository
+        required: true
+        default: najd-release
+      target:
+        description: apk, ios, or both
+        required: true
+        default: both
+
+permissions:
+  contents: read
+
+jobs:
+  apk:
+    if: inputs.target == 'apk' || inputs.target == 'both'
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Abdelrhman305122/appgo-build
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.NAJD_CI_TOKEN }}
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+      - name: Build the APK
+        run: bash ci/build-android.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: najd-apk
+          path: app/build/app/outputs/flutter-apk/*.apk
+
+  ios:
+    if: inputs.target == 'ios' || inputs.target == 'both'
+    runs-on: macos-15
+    timeout-minutes: 90
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Abdelrhman305122/appgo-build
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.NAJD_CI_TOKEN }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+      - name: Build the ipa
+        run: bash ci/build-ios.sh
+      - uses: actions/upload-artifact@v4
+        with:
+          name: najd-ipa
+          path: /tmp/ipa/NAJD-unsigned.ipa
