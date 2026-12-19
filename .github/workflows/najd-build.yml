@@ -73,8 +73,14 @@ jobs:
         run: bash ci/assemble.sh
       - name: Render the room's real widgets at both ratios
         working-directory: app
+        env:
+          NAJD_ICON_FONT: ${{ github.workspace }}/icons/MaterialIcons-Regular.otf
         run: |
           flutter pub get
+          flutter precache --universal
+          FONT=$(find "$FLUTTER_ROOT/bin/cache/artifacts" -name 'MaterialIcons-Regular.otf' -type f -print -quit)
+          test -s "$FONT"
+          mkdir -p "$(dirname "$NAJD_ICON_FONT")" && cp "$FONT" "$NAJD_ICON_FONT"
           flutter test --update-goldens test/features/room/najd_room_real_shots_test.dart
           ls -l test/features/room/*.png
       - uses: actions/upload-artifact@v4
