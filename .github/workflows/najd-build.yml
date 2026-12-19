@@ -20,7 +20,7 @@ on:
         required: true
         default: najd-release
       target:
-        description: apk, ios, or both
+        description: apk, ios, shots, or both
         required: true
         default: both
 
@@ -53,6 +53,35 @@ jobs:
         with:
           name: najd-apk
           path: app/build/app/outputs/flutter-apk/*.apk
+
+  shots:
+    if: inputs.target == 'shots'
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          repository: Abdelrhman305122/appgo-build
+          ref: ${{ inputs.ref }}
+          token: ${{ secrets.NAJD_CI_TOKEN }}
+      - uses: subosito/flutter-action@v2
+        with:
+          flutter-version: '3.44.0'
+          channel: stable
+          cache: true
+      - name: Assemble the app
+        run: bash ci/assemble.sh
+      - name: Render the room's real widgets at both ratios
+        working-directory: app
+        run: |
+          flutter pub get
+          flutter test --update-goldens test/features/room/najd_room_real_shots_test.dart
+          ls -l test/features/room/*.png
+      - uses: actions/upload-artifact@v4
+        with:
+          name: najd-room-shots
+          path: app/test/features/room/*.png
+          if-no-files-found: error
 
   ios:
     if: inputs.target == 'ios' || inputs.target == 'both'
